@@ -1,0 +1,22 @@
+# Veri setleri
+airplane/
+birds/
+drone_dataset/
+drone_dataset_uav/
+yolo_dataset/
+
+# Geçici ve üretilen dosyalar
+logs/
+uploads/
+__pycache__/
+*.pyc
+best_drone_model.h5
+yolov8n.pt
+
+# YOLO çıktıları: sadece best.pt kalsın
+yolo_runs/*
+!yolo_runs/drone_yolo/
+yolo_runs/drone_yolo/*
+!yolo_runs/drone_yolo/weights/
+yolo_runs/drone_yolo/weights/*
+!yolo_runs/drone_yolo/weights/best.pt

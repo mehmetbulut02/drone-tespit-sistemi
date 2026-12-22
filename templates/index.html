@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drone Tespit Sistemi</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #080c0f;
+      --panel: #0d1317;
+      --border: #1a2a1a;
+      --green: #00ff41;
+      --red: #ff2020;
+      --dim: #2a4a2a;
+      --text: #c8d8c8;
+      --muted: #556655;
+      --accent: #00cc33;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grid scan line overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(0deg,
+          transparent,
+          transparent 2px,
+          rgba(0, 255, 65, 0.015) 2px,
+          rgba(0, 255, 65, 0.015) 4px);
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 40px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0, 255, 65, 0.03);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      border: 2px solid var(--green);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      animation: pulse-border 2s infinite;
+    }
+
+    @keyframes pulse-border {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(0, 255, 65, 0.4);
+      }
+
+      50% {
+        box-shadow: 0 0 0 8px rgba(0, 255, 65, 0);
+      }
+    }
+
+    .logo-text {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .logo-text strong {
+      display: block;
+      font-size: 17px;
+      color: var(--green);
+      letter-spacing: 3px;
+    }
+
+    .status-bar {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+      line-height: 1.8;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      background: var(--green);
+      border-radius: 50%;
+      margin-right: 6px;
+      animation: blink 1.4s infinite;
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.2
+      }
+    }
+
+    /* Main layout */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab {
+      padding: 10px 28px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      transition: all 0.2s;
+      text-transform: uppercase;
+    }
+
+    .tab:hover {
+      color: var(--green);
+    }
+
+    .tab.active {
+      color: var(--green);
+      border-color: var(--border);
+      background: var(--panel);
+      margin-bottom: -1px;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Upload section */
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 24px;
+    }
+
+    .panel-title {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .panel-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2px dashed var(--dim);
+      padding: 50px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      border-color: var(--green);
+      background: rgba(0, 255, 65, 0.04);
+    }
+
+    .drop-zone input {
+      display: none;
+    }
+
+    .drop-icon {
+      font-size: 48px;
+      margin-bottom: 14px;
+      opacity: 0.5;
+    }
+
+    .drop-text {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 2;
+    }
+
+    .drop-text span {
+      color: var(--green);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* Preview */
+    .img-preview {
+      display: none;
+      margin-top: 16px;
+    }
+
+    .img-preview img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      border: 1px solid var(--border);
+      background: #000;
+    }
+
+    /* Scan button */
+    .btn-scan {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      background: transparent;
+      border: 1px solid var(--green);
+      color: var(--green);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 3px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-scan:hover {
+      background: rgba(0, 255, 65, 0.1);
+      box-shadow: 0 0 20px rgba(0, 255, 65, 0.2);
+    }
+
+    .btn-scan:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Scanning animation */
+    .scan-line {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--green);
+      top: 0;
+      animation: scan 1s linear infinite;
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    @keyframes scan {
+      0% {
+        top: 0;
+      }
+
+      100% {
+        top: 100%;
+      }
+    }
+
+    /* Result panel */
+    .result-box {
+      display: none;
+      margin-top: 20px;
+    }
+
+    .result-alert {
+      padding: 16px 20px;
+      border-left: 4px solid;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .result-alert.detected {
+      border-color: var(--red);
+      background: rgba(255, 32, 32, 0.08);
+      color: #ff6060;
+    }
+
+    .result-alert.clear {
+      border-color: var(--green);
+      background: rgba(0, 255, 65, 0.06);
+      color: var(--green);
+    }
+
+    .result-label {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+
+    .result-score {
+      font-size: 11px;
+      margin-top: 4px;
+      opacity: 0.7;
+    }
+
+    /* Score bar */
+    .score-bar-wrap {
+      margin-top: 14px;
+      background: #111;
+      height: 6px;
+      position: relative;
+    }
+
+    .score-bar-fill {
+      height: 100%;
+      transition: width 0.8s ease;
+      width: 0%;
+    }
+
+    .score-bar-fill.detected {
+      background: var(--red);
+    }
+
+    .score-bar-fill.clear {
+      background: var(--green);
+    }
+
+    /* Image comparison */
+    .img-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .img-compare-item label {
+      display: block;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+    }
+
+    .img-compare-item img {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #000;
+      display: block;
+    }
+
+    /* Webcam section */
+    .webcam-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 24px;
+    }
+
+    .webcam-feed {
+      background: #000;
+      border: 1px solid var(--border);
+      aspect-ratio: 4/3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .webcam-feed img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .webcam-placeholder {
+      text-align: center;
+      color: var(--muted);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+    }
+
+    .webcam-placeholder .icon {
+      font-size: 52px;
+      margin-bottom: 12px;
+      opacity: 0.3;
+    }
+
+    /* Corner decorations */
+    .corner-tl,
+    .corner-br {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-color: var(--green);
+      border-style: solid;
+      opacity: 0.6;
+    }
+
+    .corner-tl {
+      top: 8px;
+      left: 8px;
+      border-width: 2px 0 0 2px;
+    }
+
+    .corner-br {
+      bottom: 8px;
+      right: 8px;
+      border-width: 0 2px 2px 0;
+    }
+
+    .webcam-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .btn-cam {
+      padding: 12px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s;
+      width: 100%;
+    }
+
+    .btn-start {
+      background: rgba(0, 255, 65, 0.1);
+      border: 1px solid var(--green);
+      color: var(--green);
+    }
+
+    .btn-start:hover {
+      background: rgba(0, 255, 65, 0.2);
+    }
+
+    .btn-stop {
+      background: rgba(255, 32, 32, 0.08);
+      border: 1px solid var(--red);
+      color: var(--red);
+      display: none;
+    }
+
+    .btn-stop:hover {
+      background: rgba(255, 32, 32, 0.18);
+    }
+
+    .cam-info {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 16px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 2;
+    }
+
+    .cam-info .live-badge {
+      color: var(--red);
+      animation: blink 0.8s infinite;
+      font-weight: bold;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+
+      .upload-grid,
+      .webcam-grid,
+      .img-compare {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        padding: 14px 18px;
+      }
+
+      main {
+        padding: 24px 14px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🛸</div>
+      <div class="logo-text">
+        <strong>UAV DETECT</strong>
+        Görüntü İşleme · CNN v2.0
+      </div>
+    </div>
+    <div class="status-bar">
+      <span class="status-dot"></span>SİSTEM AKTİF<br>
+      MODEL: drone_detection_model_final.h5<br>
+      SINIF: drone / no_drone
+    </div>
+  </header>
+
+  <main>
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('upload', this)">[ GÖRSEL TARA ]</button>
+      <button class="tab" onclick="switchTab('video', this)">[ VİDEO ANALİZ ]</button>
+      <button class="tab" onclick="switchTab('webcam', this)">[ CANLI KAMERA ]</button>
+    </div>
+
+    <!-- Upload Tab -->
+    <div id="tab-upload" class="tab-content active">
+      <div class="upload-grid">
+
+        <!-- Sol: Yükleme -->
+        <div class="panel">
+          <div class="panel-title">Görsel Girişi</div>
+
+          <div class="drop-zone" id="dropZone">
+            <input type="file" id="fileInput" accept="image/*">
+            <div class="drop-icon">📡</div>
+            <div class="drop-text">
+              Görüntüyü buraya sürükle<br>
+              ya da <span onclick="document.getElementById('fileInput').click()">dosya seç</span>
+            </div>
+          </div>
+
+          <div class="img-preview" id="imgPreview">
+            <img id="previewImg" src="" alt="Önizleme">
+          </div>
+
+          <button class="btn-scan" id="btnScan" onclick="scanImage()" disabled>
+            <div class="scan-line" id="scanLine"></div>
+            ▶ TARA
+          </button>
+        </div>
+
+        <!-- Sağ: Sonuç -->
+        <div class="panel">
+          <div class="panel-title">Analiz Sonucu</div>
+
+          <div id="resultEmpty"
+            style="text-align:center; padding: 60px 0; color: var(--muted); font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing:2px;">
+            BEKLENIYOR...
+          </div>
+
+          <div class="result-box" id="resultBox">
+            <div class="result-alert" id="resultAlert">
+              <div>
+                <div class="result-label" id="resultLabel">—</div>
+                <div class="result-score" id="resultScore">—</div>
+              </div>
+            </div>
+
+            <div class="score-bar-wrap" style="margin-top:12px;">
+              <div class="score-bar-fill" id="scoreBar"></div>
+            </div>
+
+            <div class="img-compare" id="imgCompare">
+              <div class="img-compare-item">
+                <label>ORİJİNAL</label>
+                <img id="origImg" src="">
+              </div>
+              <div class="img-compare-item">
+                <label>CLAHE FİLTRE</label>
+                <img id="claheImg" src="">
+              </div>
+            </div>
+
+            <!-- YOLO sonucu -->
+            <div style="margin-top:14px;">
+              <div
+                style="font-family:'Share Tech Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:2px; margin-bottom:6px;">
+                YOLO BOUNDING BOX</div>
+              <img id="yoloImg" src=""
+                style="width:100%; border:1px solid var(--border); background:#000; display:none;">
+              <div id="yoloResult"
+                style="display:none; margin-top:8px; font-family:'Share Tech Mono',monospace; font-size:11px; padding:8px; border:1px solid var(--border);">
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- Video Tab -->
+    <div id="tab-video" class="tab-content">
+      <div class="upload-grid">
+        <div class="panel">
+          <div class="panel-title">Video Girişi</div>
+          <div class="drop-zone" id="videoDropZone">
+            <input type="file" id="videoInput" accept="video/mp4,video/avi,video/mov,video/mkv">
+            <div class="drop-icon">🎬</div>
+            <div class="drop-text">Video dosyasını buraya sürükle<br>ya da <span
+                onclick="document.getElementById('videoInput').click()">dosya seç</span><br><span
+                style="font-size:10px;opacity:0.5">MP4, AVI, MOV, MKV · Maks 500 MB</span></div>
+          </div>
+          <div id="videoFileInfo"
+            style="display:none;margin-top:12px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);padding:10px;border:1px solid var(--border);">
+            📁 <span id="videoFileName"></span></div>
+          <button class="btn-scan" id="btnVideoScan" onclick="startVideoAnalysis()" disabled>▶ VİDEOYU ANALİZ
+            ET</button>
+          <div id="videoProgress" style="display:none;margin-top:16px;">
+            <div
+              style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;">
+              <span>İŞLENİYOR...</span><span id="progressText">0%</span></div>
+            <div style="background:#111;height:4px;">
+              <div id="progressBar" style="height:100%;background:var(--green);width:0%;transition:width 0.3s;"></div>
+            </div>
+            <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);margin-top:8px;">Kare:
+              <span id="frameInfo">0/0</span> &nbsp;|&nbsp; Drone: <span id="detectedCount"
+                style="color:var(--red)">0</span> kare</div>
+          </div>
+          <div id="videoDoneSummary"
+            style="display:none;margin-top:16px;padding:14px;border:1px solid var(--border);font-family:'Share Tech Mono',monospace;font-size:11px;line-height:2;">
+            <div style="color:var(--green);font-size:13px;margin-bottom:8px;">✓ ANALİZ TAMAMLANDI</div>
+            <div>Toplam kare: <span id="summaryTotal"></span></div>
+            <div>Drone kare: <span id="summaryDetected" style="color:var(--red)"></span></div>
+            <div>Tespit oranı: <span id="summaryRate"></span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Canlı İşleme</div>
+          <div
+            style="background:#000;border:1px solid var(--border);aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+            <img id="videoFeedImg" src="" style="width:100%;height:100%;object-fit:contain;display:none;">
+            <div id="videoFeedPlaceholder"
+              style="text-align:center;color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:11px;">
+              <div style="font-size:40px;margin-bottom:12px;opacity:0.3;">🎥</div>Video yüklenince işleme burada görünür
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Webcam Tab -->
+    <div id="tab-webcam" class="tab-content">
+      <div class="webcam-grid">
+
+        <div class="webcam-feed" id="webcamFeed">
+          <div class="corner-tl"></div>
+          <div class="corner-br"></div>
+          <img id="webcamImg" src="/video_feed" alt="Kamera">
+          <div class="webcam-placeholder" id="webcamPlaceholder">
+            <div class="icon">📷</div>
+            Kamerayı başlatmak için<br>[ CANLI BAŞLAT ] butonuna bas
+          </div>
+        </div>
+
+        <div class="webcam-controls">
+          <button class="btn-cam btn-start" onclick="startCamera()">▶ Canlı Başlat</button>
+          <button class="btn-cam btn-stop" id="btnStop" onclick="stopCamera()">■ Durdur</button>
+
+          <div class="cam-info" id="camInfo">
+            <div>DURUM: <span style="color:var(--muted)">BEKLEMEDE</span></div>
+            <div>KAYNAK: webcam #0</div>
+            <div>BOYUT: 128×128</div>
+            <div>FİLTRE: CLAHE 2.0</div>
+            <div>EŞİK: 0.50</div>
+          </div>
+
+          <div class="cam-info">
+            <div style="color:var(--text); margin-bottom:8px;">NASIL ÇALIŞIR</div>
+            Her kare grayscale'e çevrilir, CLAHE filtreden geçer ve CNN modeline girer. Drone tespit edildiğinde ekranda
+            <span style="color:var(--red)">KIRMIZI</span> uyarı çıkar.
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ── Tab geçişi ──────────────────────────────────────────
+    function switchTab(name, el) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      el.classList.add('active');
+
+      if (name !== 'webcam') stopCamera();
+    }
+
+    // ── Dosya sürükleme ─────────────────────────────────────
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+    let selectedFile = null;
+
+    function handleFile(file) {
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('previewImg').src = e.target.result;
+        document.getElementById('imgPreview').style.display = 'block';
+        document.getElementById('btnScan').disabled = false;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ── Görsel tara ─────────────────────────────────────────
+    async function scanImage() {
+      if (!selectedFile) return;
+
+      const btn = document.getElementById('btnScan');
+      const scanLine = document.getElementById('scanLine');
+      btn.disabled = true;
+      btn.textContent = '⟳ ANALİZ EDİLİYOR...';
+      scanLine.style.display = 'block';
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      try {
+        const res = await fetch('/predict_image', { method: 'POST', body: formData });
+        const data = await res.json();
+        showResult(data);
+      } catch (e) {
+        alert('Hata: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<div class="scan-line" id="scanLine"></div>▶ TARA';
+        scanLine.style.display = 'none';
+      }
+    }
+
+    function showResult(data) {
+      document.getElementById('resultEmpty').style.display = 'none';
+      const box = document.getElementById('resultBox');
+      box.style.display = 'block';
+
+      const alert = document.getElementById('resultAlert');
+      const label = document.getElementById('resultLabel');
+      const score = document.getElementById('resultScore');
+      const bar = document.getElementById('scoreBar');
+
+      if (data.detected) {
+        alert.className = 'result-alert detected';
+        label.textContent = '⚠ ' + data.label;
+        bar.className = 'score-bar-fill detected';
+      } else {
+        alert.className = 'result-alert clear';
+        label.textContent = '✓ ' + data.label;
+        bar.className = 'score-bar-fill clear';
+      }
+
+      score.textContent = `CNN Güven: ${(data.score * 100).toFixed(1)}%  |  Ham skor: ${data.score}`;
+      setTimeout(() => { bar.style.width = (data.score * 100) + '%'; }, 50);
+
+      document.getElementById('origImg').src = 'data:image/jpeg;base64,' + data.original;
+      document.getElementById('claheImg').src = 'data:image/jpeg;base64,' + data.clahe;
+
+      // YOLO sonucu
+      const yoloImg = document.getElementById('yoloImg');
+      const yoloResult = document.getElementById('yoloResult');
+      yoloImg.src = 'data:image/jpeg;base64,' + data.yolo_img;
+      yoloImg.style.display = 'block';
+      yoloResult.style.display = 'block';
+      if (data.yolo_detected) {
+        yoloResult.style.borderColor = 'var(--red)';
+        yoloResult.style.color = '#ff6060';
+        yoloResult.textContent = `⚠ YOLO: DRONE TESPIT EDILDI  (güven: ${(data.yolo_score * 100).toFixed(1)}%)`;
+      } else {
+        yoloResult.style.borderColor = 'var(--green)';
+        yoloResult.style.color = 'var(--green)';
+        yoloResult.textContent = `✓ YOLO: Drone Yok  (güven: ${(data.yolo_score * 100).toFixed(1)}%)`;
+      }
+    }
+
+    // ── Webcam ──────────────────────────────────────────────
+    let cameraActive = false;
+
+    function startCamera() {
+      cameraActive = true;
+      document.getElementById('webcamImg').style.display = 'block';
+      document.getElementById('webcamPlaceholder').style.display = 'none';
+      document.getElementById('btnStop').style.display = 'block';
+      document.querySelector('.btn-start').style.display = 'none';
+      document.getElementById('camInfo').innerHTML = `
+      <div>DURUM: <span class="live-badge">● CANLI</span></div>
+      <div>KAYNAK: webcam #0</div>
+      <div>BOYUT: 128×128</div>
+      <div>FİLTRE: CLAHE 2.0</div>
+      <div>EŞİK: 0.50</div>
+    `;
+
+      // Akışı yenile
+      document.getElementById('webcamImg').src = '/video_feed?' + Date.now();
+    }
+
+    function stopCamera() {
+      if (!cameraActive) return;
+      cameraActive = false;
+      fetch('/stop_camera', { method: 'POST' });
+      document.getElementById('webcamImg').style.display = 'none';
+      document.getElementById('webcamImg').src = '';
+      document.getElementById('webcamPlaceholder').style.display = 'block';
+      document.getElementById('btnStop').style.display = 'none';
+      document.querySelector('.btn-start').style.display = 'block';
+      document.getElementById('camInfo').innerHTML = `
+      <div>DURUM: <span style="color:var(--muted)">BEKLEMEDE</span></div>
+      <div>KAYNAK: webcam #0</div>
+      <div>BOYUT: 128×128</div>
+      <div>FİLTRE: CLAHE 2.0</div>
+      <div>EŞİK: 0.50</div>
+    `;
+    }
+
+    // ── Video analiz ────────────────────────────────────────
+    let selectedVideo = null;
+    let statusInterval = null;
+
+    const videoDropZone = document.getElementById('videoDropZone');
+    const videoInput = document.getElementById('videoInput');
+
+    videoDropZone.addEventListener('dragover', e => { e.preventDefault(); videoDropZone.classList.add('dragover'); });
+    videoDropZone.addEventListener('dragleave', () => videoDropZone.classList.remove('dragover'));
+    videoDropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      videoDropZone.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) handleVideoFile(e.dataTransfer.files[0]);
+    });
+    videoInput.addEventListener('change', () => { if (videoInput.files[0]) handleVideoFile(videoInput.files[0]); });
+
+    function handleVideoFile(file) {
+      selectedVideo = file;
+      const info = document.getElementById('videoFileInfo');
+      document.getElementById('videoFileName').textContent = file.name + '  (' + (file.size / 1024 / 1024).toFixed(1) + ' MB)';
+      info.style.display = 'block';
+      document.getElementById('btnVideoScan').disabled = false;
+      document.getElementById('videoDoneSummary').style.display = 'none';
+      document.getElementById('videoProgress').style.display = 'none';
+    }
+
+    async function startVideoAnalysis() {
+      if (!selectedVideo) return;
+
+      document.getElementById('btnVideoScan').disabled = true;
+      document.getElementById('videoProgress').style.display = 'block';
+      document.getElementById('videoDoneSummary').style.display = 'none';
+
+      // Video akışını başlat
+      const feedImg = document.getElementById('videoFeedImg');
+      const placeholder = document.getElementById('videoFeedPlaceholder');
+      feedImg.src = '/video_process_feed?' + Date.now();
+      feedImg.style.display = 'block';
+      placeholder.style.display = 'none';
+
+      // Dosyayı yükle
+      const formData = new FormData();
+      formData.append('file', selectedVideo);
+
+      try {
+        const res = await fetch('/upload_video', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (data.error) { alert('Hata: ' + data.error); resetVideoUI(); return; }
+      } catch (e) {
+        alert('Yükleme hatası: ' + e.message); resetVideoUI(); return;
+      }
+
+      // Durum polling — her 500ms
+      statusInterval = setInterval(pollVideoStatus, 500);
+    }
+
+    async function pollVideoStatus() {
+      try {
+        const res = await fetch('/video_status');
+        const s = await res.json();
+
+        if (s.error) { clearInterval(statusInterval); alert('Hata: ' + s.error); resetVideoUI(); return; }
+
+        // İlerleme güncelle
+        document.getElementById('progressBar').style.width = s.progress + '%';
+        document.getElementById('progressText').textContent = s.progress + '%';
+        document.getElementById('frameInfo').textContent = s.current + ' / ' + s.total;
+        document.getElementById('detectedCount').textContent = s.detected;
+
+        if (s.done) {
+          clearInterval(statusInterval);
+          const rate = s.total > 0 ? ((s.detected / s.total) * 100).toFixed(1) : 0;
+          document.getElementById('summaryTotal').textContent = s.total + ' kare';
+          document.getElementById('summaryDetected').textContent = s.detected + ' kare';
+          document.getElementById('summaryRate').textContent = rate + '%';
+          document.getElementById('videoDoneSummary').style.display = 'block';
+          document.getElementById('btnVideoScan').disabled = false;
+        }
+      } catch (e) { /* sessizce geç */ }
+    }
+
+    function resetVideoUI() {
+      document.getElementById('btnVideoScan').disabled = false;
+      document.getElementById('videoProgress').style.display = 'none';
+      if (statusInterval) clearInterval(statusInterval);
+    }
+  </script>
+</body>
+
+</html>
