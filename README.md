@@ -7,8 +7,9 @@ Sistem iki model kullanır:
 - **CNN sınıflandırıcı:** Görüntüde drone var mı yok mu sorusuna cevap verir.
 - **YOLOv8n nesne tespiti:** Drone'un görüntüdeki yerini bounding box ile işaretler.
 
-> **Ekran görüntüleri:** `docs/` klasörüne arayüz görüntülerini ekleyip buraya bağlayın.
-> `![Arayüz](docs/arayuz.png)`
+
+> <img width="1919" height="909" alt="arayuz" src="https://github.com/user-attachments/assets/c472f04c-d29e-494b-a957-0761505aa9a8" />
+
 
 ## Özellikler
 
@@ -22,6 +23,9 @@ Sistem iki model kullanır:
 ### 1. Ön işleme: CLAHE
 
 Görüntüler gri tonlamaya çevrilir, 128x128 boyutuna getirilir ve CLAHE (Contrast Limited Adaptive Histogram Equalization, `clipLimit=2.0`, `tileGridSize=8x8`) uygulanır. Amaç, düşük kontrastlı (puslu, bulutlu, loş) görüntülerde drone'un hatlarını belirginleştirmektir.
+
+<img width="1891" height="818" alt="Ekran görüntüsü 2026-12-21 231215" src="https://github.com/user-attachments/assets/7bd037fe-4209-4628-a148-5ce712de65f2" />
+
 
 ### 2. CNN modeli (`model.py`)
 
@@ -37,6 +41,9 @@ Görüntüler gri tonlamaya çevrilir, 128x128 boyutuna getirilir ve CLAHE (Cont
 - Etiketler Pascal VOC (XML) formatındaydı, `xml_to_yolo.py` ile YOLO formatına (TXT) dönüştürüldü
 - Yalnızca drone içeren veriyle eğitilen model uçak gibi nesnelere de "drone" dediği için, `add_background.py` ile kuş ve uçak görselleri **boş etiketli negatif örnek** olarak eklendi ve model yeniden eğitildi
 - Eğitim: `yolov8n.pt` başlangıç ağırlığı, 30 epoch, 640 piksel, batch 8
+
+<img width="1919" height="906" alt="Ekran görüntüsü 2026-12-21 230406" src="https://github.com/user-attachments/assets/62c0a3f6-6a2c-45d1-a380-1da8cd03ed1f" />
+
 
 ## Sonuçlar
 
@@ -59,9 +66,9 @@ Veri setinde drone dışı görüntüler çoğunlukta olduğu için doğruluk te
 
 | Metrik | Değer |
 |---|---|
-| mAP50 | _`yolo_runs/drone_yolo/results.csv` dosyasından doldurun_ |
-| Precision | _aynı dosyadan_ |
-| Recall | _aynı dosyadan_ |
+| mAP50 | %94.85 |
+| Precision | %97.30 |
+| Recall | %87.50 |
 
 ## Sınırlamalar
 
@@ -110,6 +117,10 @@ python app.py
 ```
 
 Tarayıcıda `http://127.0.0.1:5000` adresini açın.
+
+<img width="1919" height="908" alt="Ekran görüntüsü 2026-12-21 231759" src="https://github.com/user-attachments/assets/39a08007-1bc3-4298-be7b-9cff6514831c" />
+<img width="1919" height="900" alt="Ekran görüntüsü 2026-12-21 231421" src="https://github.com/user-attachments/assets/e8eed9fa-a0ed-4431-9386-3572d81535ad" />
+
 
 ### Modelleri baştan eğitme
 
